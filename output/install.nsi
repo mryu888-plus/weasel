@@ -176,11 +176,9 @@ call_uninstaller:
   ; recover back to 32bit view
   SetRegView 32
   ; Remove files and uninstaller
-  Delete  "$R1\data\opencc\*.*"
-  Delete  "$R1\data\*.*"
+  RMDir /r "$R1\data"
+  RMDir /r "$R1\ai_engine"
   Delete  "$R1\*.*"
-  RMDir   "$R1\data\opencc"
-  RMDir   "$R1\data"
   RMDir   "$R1"
   SetShellVarContext all
   Delete  "$SMPROGRAMS\$(DISPLAYNAME)\*.*"
@@ -281,15 +279,12 @@ program_files:
 
   File "WeaselSetup.exe"
   File "WeaselLanguageProfile.ps1"
-  ; shared data files
+  ; shared data files (including bundled rime-ice dictionaries, Lua scripts, and OpenCC)
   SetOutPath $INSTDIR\data
-  File "data\*.yaml"
-  File /nonfatal "data\*.txt"
-  File /nonfatal "data\*.gram"
-  ; opencc data files
-  SetOutPath $INSTDIR\data\opencc
-  File "data\opencc\*.json"
-  File "data\opencc\*.ocd*"
+  File /r "data\*.*"
+  ; built-in AI model downloader & personal LoRA SFT toolchain
+  SetOutPath $INSTDIR\ai_engine
+  File /r "ai_engine\*.*"
 
   SetOutPath $INSTDIR
 
@@ -395,11 +390,9 @@ Section "Uninstall"
 
   ; Remove files and uninstaller
   SetOutPath $TEMP
-  Delete  "$INSTDIR\data\opencc\*.*"
-  Delete  "$INSTDIR\data\*.*"
+  RMDir /r "$INSTDIR\data"
+  RMDir /r "$INSTDIR\ai_engine"
   Delete  "$INSTDIR\*.*"
-  RMDir  "$INSTDIR\data\opencc"
-  RMDir  "$INSTDIR\data"
   RMDir  "$INSTDIR"
   SetShellVarContext all
   Delete  "$SMPROGRAMS\$(DISPLAYNAME)\*.*"

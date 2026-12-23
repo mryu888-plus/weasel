@@ -1,0 +1,2 @@
+*.sh text eol=lf
+clang-format.sh text eol=lf

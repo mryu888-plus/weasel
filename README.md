@@ -1,4 +1,37 @@
-﻿【小狼毫】輸入法
+﻿【小狼毫 · 原生 AI 语句流版】Weasel AI Fluency Edition
+=====================================================
+
+[![CI Build](https://github.com/mryu888-plus/weasel/actions/workflows/ci.yml/badge.svg)](https://github.com/mryu888-plus/weasel/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/mryu888-plus/weasel?include_prereleases)](https://github.com/mryu888-plus/weasel/releases)
+
+> 基于官方 [rime/weasel](https://github.com/rime/weasel) 深度集成 **纯 C++17 原生 AI 引擎 (`WeaselAiEngine`)**、**雾凇拼音 (`rime-ice`) 纯简体词库**、**跨逗号语句流上下文缓冲** 与 **个人习惯 LoRA SFT 微调飞轮**。
+>
+> **零 Python 运行时依赖 · 闲置 `0 MB` 显存 · 唤醒仅需 `~600 MB` 显存 · 零黑框闪烁 · 100% 纯本地零隐私上传**
+
+### ✨ 集成版核心特性
+
+1. **纯 C++ 原生内置 AI 引擎（集成于 `WeaselServer.exe`）**
+   - 无需安装 Python！`WeaselServer.exe` 原生内置双单向 Win32 命名管道服务（`\\.\pipe\rime_ai_req` / `rime_ai_resp`）、基于动态规划（DP）的中英/拼音混合分词器、`~/.ssh/config` 主机别名与 CLI 概念槽位提取器，以及基于 `WinHTTP` 的本地 `llama-server` / 云端 OpenAI 兼容 API 双模客户端。
+   - **真·按需显存管理**：日常打字 `0 MB` 显存占用；敲击 `''` 触发 AI 时毫秒级唤醒本地 `Qwen3.5-0.8B-Q4_K_M`（峰值仅 `~600 MB` 显存），闲置 180 秒看门狗自动终止推理进程释放回 **`0 MB` 显存**。
+2. **开箱即用内置「雾凇拼音·语句流」与微信深色圆角皮肤**
+   - 安装包直接内置 `rime-ice` 全套简体词库、`rime_ice_fluency` 跨逗号长句缓冲方案、纯净简体锁定（防误触繁体）、终端自动英文模式以及 Win11 圆角微信深色主题 + 彩色 Emoji。
+3. **双单引号 `''` 全场景生产力触发（免按 Shift，零斜杠菜单冲突）**
+   - **`整段拼音''`**：跨逗号整段同音错字/按键误触智能纠错（如 `ganjuexianzaihaoyongduole,yingghuiyourxiangyongba''` -> `感觉现在好用多了，应该会有人想用吧`）
+   - **`整段拼音''fy`**：地道中译英（一次给出 2 种地道英文表达）
+   - **`整段拼音''sh`**：终端命令生成（自动感知 `~/.ssh/config` 别名与端口参数，如 `lianjiemyboxbingqiekaiqidebugmoshi''sh` -> `ssh -v mybox`）
+   - **`整段拼音''ai`**：30 字内极速微问答直接上屏
+4. **系统托盘 & Win11 语言栏右键「AI 助手」菜单**
+   - 右键小狼毫图标即可点击：**下载本地 AI 模型**（自动识别 NVIDIA CUDA / AMD&Intel Vulkan 下载 `llama.cpp` + `Qwen3.5-0.8B` + 万象语法模型）、**AI 引擎配置**（`config.json` 本地/DeepSeek API 切换）、**立即释放 AI 显存**、**个人习惯微调 (LoRA SFT)**。
+5. **跨平台全桌面支持（Windows + macOS 鼠须管 + Linux fcitx5/ibus）**
+   - **Windows**：直接从 [Releases](https://github.com/mryu888-plus/weasel/releases) 下载安装 `weasel-*-installer.exe`（纯 C++ 原生内置，零 Python 依赖）。
+   - **macOS (Apple Silicon Metal / Intel) & Linux (fcitx5-rime / ibus-rime)**：克隆本仓库或下载 Release 中的 `rime-ai-fluency-macos-linux.zip`，一行命令完成鼠须管/fcitx5 部署、POSIX `mkfifo` 零闪烁按需唤醒守护进程（`launchd` / `systemd --user`）及 Metal/Vulkan 模型配置：
+     ```bash
+     bash unix/install.sh
+     ```
+
+---
+
+【小狼毫】輸入法（上游說明）
 ================
 
 基於 中州韻輸入法引擎／Rime Input Method Engine 等開源技術

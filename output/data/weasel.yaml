@@ -8,6 +8,18 @@ app_options:
     ascii_mode: true
   conhost.exe:
     ascii_mode: true
+  WindowsTerminal.exe:
+    ascii_mode: true
+  powershell.exe:
+    ascii_mode: true
+  pwsh.exe:
+    ascii_mode: true
+  wezterm-gui.exe:
+    ascii_mode: true
+  alacritty.exe:
+    ascii_mode: true
+  mintty.exe:
+    ascii_mode: true
 
 show_notifications: true
 # how long a period notifications shows
@@ -18,24 +30,25 @@ global_ascii: false
 style:
   antialias_mode: default
   ascii_tip_follow_cursor: false
-  color_scheme: aqua
-  font_face: Microsoft YaHei
-  label_font_face: Microsoft YaHei
-  comment_font_face: Microsoft YaHei
-  font_point: 14
-  label_font_point: 14
-  comment_font_point: 14
+  color_scheme: wechat_dark
+  color_scheme_dark: wechat_dark
+  font_face: "Microsoft YaHei UI, Segoe UI Emoji"
+  label_font_face: "Microsoft YaHei UI"
+  comment_font_face: "Microsoft YaHei UI, Segoe UI Emoji"
+  font_point: 13
+  label_font_point: 11
+  comment_font_point: 11
   candidate_abbreviate_length: 0
   click_to_capture: false
-  horizontal: false
+  horizontal: true
   fullscreen: false
-  inline_preedit: false
+  inline_preedit: true
   preedit_type: composition
-  display_tray_icon: false
+  display_tray_icon: true
   label_format: "%s."
   mark_text: ""
-  hover_type: none # semi_light, hilite
-  paging_on_scroll: false
+  hover_type: semi_light
+  paging_on_scroll: true
   vertical_auto_reverse: false
   vertical_text: false
   vertical_text_left_to_right: false
@@ -43,25 +56,44 @@ style:
   layout:
     align_type: center
     max_width: 0	#set 0 to disable max width
-    min_width: 160
+    min_width: 100
     min_height: 0
     max_height: 0	#set 0 to disable max height
-    border_width: 3
+    border_width: 1
     margin_x: 12
-    margin_y: 12
+    margin_y: 9
     spacing: 10
-    candidate_spacing: 5
-    hilite_spacing: 4
-    hilite_padding: 2
-    round_corner: 4   #别名 hilited_corner_radius
-    corner_radius: 4
-    shadow_radius: 0
-    shadow_offset_x: 4
+    candidate_spacing: 16
+    hilite_spacing: 6
+    hilite_padding: 6
+    hilite_padding_x: 9
+    hilite_padding_y: 5
+    round_corner: 7   #别名 hilited_corner_radius
+    corner_radius: 10
+    shadow_radius: 8
+    shadow_offset_x: 0
     shadow_offset_y: 4
     linespacing: 0 # percentage of font point, 0 to disable
     baseline: 0 # percentage of font point, 0 to disable
 
 preset_color_schemes:
+  wechat_dark:
+    name: "微信深色／WeChat Dark"
+    author: "Weasel AI Edition"
+    back_color: 0x252526
+    border_color: 0x3A3A3C
+    shadow_color: 0x50000000
+    text_color: 0xCCCCCC
+    hilited_text_color: 0xFFFFFF
+    hilited_back_color: 0x333337
+    candidate_text_color: 0xE8E8E8
+    label_color: 0x8E8E93
+    comment_text_color: 0x8E8E93
+    hilited_candidate_text_color: 0xFFFFFF
+    hilited_candidate_back_color: 0x60C107
+    hilited_candidate_label_color: 0xE8FFE8
+    hilited_comment_text_color: 0xE8FFE8
+    hilited_candidate_shadow_color: 0x00000000
   aqua:
     name: 碧水／Aqua
     author: 佛振 <chen.sst@gmail.com>

@@ -42,6 +42,7 @@ int WeaselServerApp::Run() {
   LOG(INFO) << "initializing Rime handler";
   m_handler->Initialize();
   LOG(INFO) << "Rime handler initialized";
+  m_ai_engine.Start();
   m_handler->OnUpdateUI([this]() { tray_icon.RequestRefresh(); });
 
   LOG(INFO) << "creating tray icon";
@@ -56,6 +57,7 @@ int WeaselServerApp::Run() {
   int ret = m_server.Run();
   LOG(INFO) << "IPC message loop returned: " << ret;
 
+  m_ai_engine.Stop();
   tray_icon.DisableRefresh();
   m_handler->Finalize();
   m_ui.Destroy();
@@ -93,4 +95,20 @@ void WeaselServerApp::SetupMenuHandlers() {
                           std::bind(explore, WeaselUserDataPath()));
   m_server.AddMenuHandler(ID_WEASELTRAY_LOGDIR,
                           std::bind(explore, WeaselLogPath()));
+  m_server.AddMenuHandler(ID_WEASELTRAY_AI_DOWNLOAD_MODEL, [this] {
+    m_ai_engine.LaunchModelDownloader();
+    return true;
+  });
+  m_server.AddMenuHandler(ID_WEASELTRAY_AI_CONFIG, [this] {
+    m_ai_engine.OpenOrCreateConfig();
+    return true;
+  });
+  m_server.AddMenuHandler(ID_WEASELTRAY_AI_FREE_VRAM, [this] {
+    m_ai_engine.FreeVramNow();
+    return true;
+  });
+  m_server.AddMenuHandler(ID_WEASELTRAY_AI_RUN_SFT, [this] {
+    m_ai_engine.LaunchPersonalSft();
+    return true;
+  });
 }

@@ -1,0 +1,51 @@
+# Rime schema
+# encoding: utf-8
+# 雾凇拼音·语句流：完整继承雾凇拼音词库、模糊音、万象语法模型与内置 C++ AI 引擎
+
+__include: rime_ice.schema:/
+
+__patch:
+  - rime_ice.custom:/patch?
+  - schema/schema_id: rime_ice_fluency
+  - schema/name: "雾凇拼音·语句流"
+  - schema/description: |
+      雾凇拼音·语句流模式：
+      空格/数字选词与逗号分句留在行内缓冲，回车一次性整段上屏；
+      句末连敲两下单引号 ''（或 ''fy / ''sh / ''ai）可对整段缓冲区进行 AI 纠错、译英、转命令或问答。
+  - engine/processors:
+      - lua_processor@*ai_fluency_processor
+      - lua_processor@*select_character
+      - ascii_composer
+      - recognizer
+      - key_binder
+      - speller
+      - punctuator
+      - selector
+      - navigator
+      - fluency_editor
+  - engine/translators:
+      - lua_translator@*ai_assistant
+      - punct_translator
+      - script_translator
+      - lua_translator@*date_translator
+      - lua_translator@*lunar
+      - lua_translator@*uuid
+      - table_translator@custom_phrase
+      - table_translator@melt_eng
+      - table_translator@cn_en
+      - table_translator@radical_lookup
+      - lua_translator@*unicode
+      - lua_translator@*number_translator
+      - lua_translator@*calc_translator
+      - lua_translator@*force_gc
+  - editor/bindings:
+      space: confirm
+      Return: commit_composition
+      Shift+Return: commit_raw_input
+      Control+Return: commit_script_text
+      Control+Shift+Return: commit_comment
+      BackSpace: revert
+      Delete: delete
+      Control+BackSpace: back_syllable
+      Control+Delete: delete_candidate
+      Escape: cancel

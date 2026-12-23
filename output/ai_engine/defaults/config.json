@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "provider": "local",
+  "port": 18964,
+  "idle_timeout_sec": 180,
+  "context_size": 512,
+  "gpu_layers": 99,
+  "device": "auto",
+  "extra_terms": [],
+  "openai_compat": {
+    "api_base": "https://api.deepseek.com/v1",
+    "api_key": "",
+    "model": "deepseek-chat"
+  }
+}

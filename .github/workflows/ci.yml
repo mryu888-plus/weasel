@@ -35,6 +35,8 @@ jobs:
   build:
     needs: lint
     runs-on: windows-2022
+    permissions:
+      contents: write
     env:
       boost_version: 1.84.0
       BOOST_ROOT: ${{ github.workspace }}\deps\boost_1_84_0
@@ -162,6 +164,14 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           output\7z.exe a -t7z "./output/archives/debug_symbols.7z" "output/*.pdb" -r
+          $UnixPkg = "./unx_bundle/rime-ai-fluency-unix"
+          New-Item -ItemType Directory -Force -Path "$UnixPkg/rime/lua", "$UnixPkg/ai_engine", "$UnixPkg/unix" | Out-Null
+          Copy-Item "unix/*" "$UnixPkg/unix/" -Recurse -Force
+          Copy-Item "output/data/default.custom.yaml", "output/data/rime_ice.custom.yaml", "output/data/rime_ice_fluency.schema.yaml" "$UnixPkg/rime/" -Force
+          Copy-Item "output/data/lua/ai_*.lua" "$UnixPkg/rime/lua/" -Force
+          Copy-Item "output/ai_engine/*" "$UnixPkg/ai_engine/" -Recurse -Force
+          Copy-Item "README.md" "$UnixPkg/" -Force
+          output\7z.exe a -tzip "./output/archives/rime-ai-fluency-macos-linux.zip" "./unx_bundle/rime-ai-fluency-unix"
 
       - name: Upload artifacts
         if: matrix.variant == 'msbuild'
@@ -171,6 +181,7 @@ jobs:
           if-no-files-found: error
           path: |
             .\output\archives\weasel*.exe
+            .\output\archives\rime-ai-fluency-macos-linux.zip
             .\output\archives\debug_symbols.7z
 
       # Release-only steps (run on tags or master)
@@ -180,15 +191,15 @@ jobs:
         run: .\extract_changelog.ps1
 
       - name: Create Nightly release
-        if: ${{ github.repository == 'rime/weasel' && github.ref == 'refs/heads/master' && matrix.variant == 'msbuild' }}
-        uses: 'marvinpinto/action-automatic-releases@latest'
+        if: ${{ github.ref == 'refs/heads/master' && matrix.variant == 'msbuild' }}
+        uses: softprops/action-gh-release@v2
         with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          automatic_release_tag: latest
-          prerelease: true
-          title: "Nightly Build"
+          tag_name: v0.18.0-ai
+          name: "小狼毫 Weasel AI 语句流集成版 (v0.18.0-ai)"
+          prerelease: false
           files: |
             ./output/archives/weasel*.exe
+            ./output/archives/rime-ai-fluency-macos-linux.zip
             ./output/archives/debug_symbols.7z
 
       - name: Release (stable)
@@ -198,5 +209,6 @@ jobs:
           draft: true
           files: |
             ./output/archives/weasel*.exe
+            ./output/archives/rime-ai-fluency-macos-linux.zip
             ./output/archives/debug_symbols.7z
           body_path: ${{ github.workspace }}/RELEASE_CHANGELOG.md

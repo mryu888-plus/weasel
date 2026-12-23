@@ -57,3 +57,13 @@ arm64x_wrapper/*.dll
 arm64x_wrapper/*.ime
 arm64x_wrapper/*.lib
 arm64x_wrapper/*.exp
+
+# Built-in Weasel AI Fluency schemas, Lua plugins, and AI helper suite
+!/output/data/weasel.yaml
+!/output/data/default.custom.yaml
+!/output/data/rime_ice.custom.yaml
+!/output/data/rime_ice_fluency.schema.yaml
+!/output/data/lua/
+!/output/data/lua/*.lua
+!/output/ai_engine/
+!/output/ai_engine/**

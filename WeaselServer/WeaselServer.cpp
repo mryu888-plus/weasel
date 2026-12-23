@@ -84,6 +84,22 @@ int WINAPI _tWinMain(HINSTANCE hInstance,
     }
     return 0;
   }
+  if (!wcscmp(L"/ai-download", lpstrCmdLine) ||
+      !wcscmp(L"/ai-config", lpstrCmdLine) ||
+      !wcscmp(L"/ai-free", lpstrCmdLine) || !wcscmp(L"/ai-sft", lpstrCmdLine)) {
+    weasel::Client client;
+    if (client.Connect()) {
+      if (!wcscmp(L"/ai-download", lpstrCmdLine))
+        client.TrayCommand(ID_WEASELTRAY_AI_DOWNLOAD_MODEL);
+      else if (!wcscmp(L"/ai-config", lpstrCmdLine))
+        client.TrayCommand(ID_WEASELTRAY_AI_CONFIG);
+      else if (!wcscmp(L"/ai-free", lpstrCmdLine))
+        client.TrayCommand(ID_WEASELTRAY_AI_FREE_VRAM);
+      else if (!wcscmp(L"/ai-sft", lpstrCmdLine))
+        client.TrayCommand(ID_WEASELTRAY_AI_RUN_SFT);
+    }
+    return 0;
+  }
 
   // command line option /q stops the running server
   bool quit = !wcscmp(L"/q", lpstrCmdLine) || !wcscmp(L"/quit", lpstrCmdLine);

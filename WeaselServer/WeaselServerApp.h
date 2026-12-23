@@ -11,6 +11,7 @@
 #include <memory>
 #include <winsparkle.h>
 
+#include "WeaselAiEngine.h"
 #include "WeaselTrayIcon.h"
 
 namespace fs = std::filesystem;
@@ -70,4 +71,5 @@ class WeaselServerApp {
   weasel::UI m_ui;
   WeaselTrayIcon tray_icon;
   std::unique_ptr<RimeWithWeaselHandler> m_handler;
+  WeaselAiEngine m_ai_engine;
 };
