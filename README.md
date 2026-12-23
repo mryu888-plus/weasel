@@ -1,150 +1,162 @@
-﻿【小狼毫 · 原生 AI 语句流版】Weasel AI Fluency Edition
-=====================================================
+﻿# 小狼毫 Weasel（本地 AI 语句流分支）
 
-[![CI Build](https://github.com/mryu888-plus/weasel/actions/workflows/ci.yml/badge.svg)](https://github.com/mryu888-plus/weasel/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/mryu888-plus/weasel?include_prereleases)](https://github.com/mryu888-plus/weasel/releases)
+[![CI](https://github.com/mryu888-plus/weasel/actions/workflows/ci.yml/badge.svg)](https://github.com/mryu888-plus/weasel/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/mryu888-plus/weasel)](https://github.com/mryu888-plus/weasel/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE.txt)
 
-> 基于官方 [rime/weasel](https://github.com/rime/weasel) 深度集成 **纯 C++17 原生 AI 引擎 (`WeaselAiEngine`)**、**雾凇拼音 (`rime-ice`) 纯简体词库**、**跨逗号语句流上下文缓冲** 与 **个人习惯 LoRA SFT 微调飞轮**。
->
-> **零 Python 运行时依赖 · 闲置 `0 MB` 显存 · 唤醒仅需 `~600 MB` 显存 · 零黑框闪烁 · 100% 纯本地零隐私上传**
-
-### ✨ 集成版核心特性
-
-1. **纯 C++ 原生内置 AI 引擎（集成于 `WeaselServer.exe`）**
-   - 无需安装 Python！`WeaselServer.exe` 原生内置双单向 Win32 命名管道服务（`\\.\pipe\rime_ai_req` / `rime_ai_resp`）、基于动态规划（DP）的中英/拼音混合分词器、`~/.ssh/config` 主机别名与 CLI 概念槽位提取器，以及基于 `WinHTTP` 的本地 `llama-server` / 云端 OpenAI 兼容 API 双模客户端。
-   - **真·按需显存管理**：日常打字 `0 MB` 显存占用；敲击 `''` 触发 AI 时毫秒级唤醒本地 `Qwen3.5-0.8B-Q4_K_M`（峰值仅 `~600 MB` 显存），闲置 180 秒看门狗自动终止推理进程释放回 **`0 MB` 显存**。
-2. **开箱即用内置「雾凇拼音·语句流」与微信深色圆角皮肤**
-   - 安装包直接内置 `rime-ice` 全套简体词库、`rime_ice_fluency` 跨逗号长句缓冲方案、纯净简体锁定（防误触繁体）、终端自动英文模式以及 Win11 圆角微信深色主题 + 彩色 Emoji。
-3. **双单引号 `''` 全场景生产力触发（免按 Shift，零斜杠菜单冲突）**
-   - **`整段拼音''`**：跨逗号整段同音错字/按键误触智能纠错（如 `ganjuexianzaihaoyongduole,yingghuiyourxiangyongba''` -> `感觉现在好用多了，应该会有人想用吧`）
-   - **`整段拼音''fy`**：地道中译英（一次给出 2 种地道英文表达）
-   - **`整段拼音''sh`**：终端命令生成（自动感知 `~/.ssh/config` 别名与端口参数，如 `lianjiemyboxbingqiekaiqidebugmoshi''sh` -> `ssh -v mybox`）
-   - **`整段拼音''ai`**：30 字内极速微问答直接上屏
-4. **系统托盘 & Win11 语言栏右键「AI 助手」菜单**
-   - 右键小狼毫图标即可点击：**下载本地 AI 模型**（自动识别 NVIDIA CUDA / AMD&Intel Vulkan 下载 `llama.cpp` + `Qwen3.5-0.8B` + 万象语法模型）、**AI 引擎配置**（`config.json` 本地/DeepSeek API 切换）、**立即释放 AI 显存**、**个人习惯微调 (LoRA SFT)**。
-5. **跨平台全桌面支持（Windows + macOS 鼠须管 + Linux fcitx5/ibus）**
-   - **Windows**：直接从 [Releases](https://github.com/mryu888-plus/weasel/releases) 下载安装 `weasel-*-installer.exe`（纯 C++ 原生内置，零 Python 依赖）。
-   - **macOS (Apple Silicon Metal / Intel) & Linux (fcitx5-rime / ibus-rime)**：克隆本仓库或下载 Release 中的 `rime-ai-fluency-macos-linux.zip`，一行命令完成鼠须管/fcitx5 部署、POSIX `mkfifo` 零闪烁按需唤醒守护进程（`launchd` / `systemd --user`）及 Metal/Vulkan 模型配置：
-     ```bash
-     bash unix/install.sh
-     ```
+本仓库是 [rime/weasel](https://github.com/rime/weasel) 的修改分支。在保留原版小狼毫输入体验的基础上，将本地小模型按需桥接层直接编译进 `WeaselServer.exe`，安装包内预置 [雾凇拼音 (rime-ice)](https://github.com/iDvel/rime-ice) 与语句流长句输入方案，并附带兼容 macOS（鼠须管）和 Linux（`fcitx5-rime` / `ibus-rime`）的同套 Lua 插件与部署脚本。
 
 ---
 
-【小狼毫】輸入法（上游說明）
-================
+## 设计取舍
 
-基於 中州韻輸入法引擎／Rime Input Method Engine 等開源技術
+1. **常规打字不走大模型**
+   拼音输入对按键响应的要求在毫秒级，常驻数 GB 的模型也会长期占用显卡显存。因此日常输入完全由 `librime` + 雾凇词库 + 万象 N-gram 语法模型（`wanxiang-lts-zh-hans.gram`）完成，延迟 `< 1 ms`，显存占用为 `0`。
+2. **仅在句末显式触发时按需唤醒 `0.8B` 模型**
+   遇到跨逗号长句中的同音错词、邻键误触、中英术语无空格连打，或需要把当前输入直接译成英文 / 转成终端命令时，在句尾连按两下单引号 `''` 触发推理。默认使用 `Qwen3.5-0.8B-Q4_K_M`（磁盘体积约 `508 MB`，推理显存约 `600~700 MB`，耗时约 `250~400 ms`）；闲置超过 `180` 秒后看门狗自动终止 `llama-server`，释放全部显存。
+3. **进程内命名管道通信，避免黑框闪烁与离线卡顿**
+   在 Rime Lua 中通过 `io.popen` 调外部程序会在 Windows 下弹出控制台窗口并抢走输入框焦点；若改走本地 TCP，当后端未启动时会触发 Windows `WSAECONNREFUSED` 重试，导致输入法卡顿约 2 秒。
+   本分支在 `WeaselServer.exe` 内置了两条单向 Win32 命名管道（`\\.\pipe\rime_ai_req` 与 `\\.\pipe\rime_ai_resp`），macOS / Linux 端则采用带时间戳心跳文件的 POSIX FIFO（`/tmp/rime_ai_*`）。服务未配置或模型未下载时，管道可在亚毫秒内快速回退，不阻塞正常选词。
+4. **使用双单引号 `''` 而非 `@` 或 `/`**
+   输入 `@` 需要按住 `Shift`，容易与左 `Shift` 切换中英文产生误触；输入 `/` 在主流 IDE、编辑器和终端中常会唤出斜杠命令菜单。双单引号 `''` 无需组合键，也不影响单引号隔音分词（如 `xi'an`）。
 
-式恕堂 版權所無
+---
 
-[![Download](https://img.shields.io/github/v/release/rime/weasel)](https://github.com/rime/weasel/releases/latest)
-[![Build status](https://github.com/rime/weasel/actions/workflows/commit-ci.yml/badge.svg)](https://github.com/rime/weasel/actions/workflows/commit-ci.yml)
-[![GitHub Tag](https://img.shields.io/github/tag/rime/weasel.svg)](https://github.com/rime/weasel)
+## 功能与用法
 
-授權條款：GPLv3
+默认输入方案为 **雾凇拼音·语句流 (`rime_ice_fluency`)**：空格与数字选词、逗号分句均保留在行内缓冲区中，按回车一次性整段上屏。在尚未上屏的拼音末尾追加以下后缀即可调用对应能力：
 
-項目主頁：https://rime.im
+| 触发后缀 | 作用 | 输入示例 | 候选结果示例 |
+| :--- | :--- | :--- | :--- |
+| `''` | 整段同音字与混输纠错（保留逗号分句结构） | `ganjuexianzaihaoyongduole,yingghuiyourxiangyongba''` | `感觉现在好用多了，应该会有人想用吧` |
+| `''fy` | 中译英（返回两条英文候选） | `zhegebugyijingxiufule''fy` | `1. This bug has been fixed.`<br>`2. The bug has been resolved.` |
+| `''sh` | 生成可执行终端命令（自动读取 `~/.ssh/config` 主机别名） | `lianjiemyboxbingqiekaiqidebugmoshi''sh` | `ssh -v mybox` |
+| `''ai` | 简短问答（30 字内结果直接作为候选上屏） | `gitzenmechexiaoshangyicicommit''ai` | `git reset --soft HEAD~1` |
 
-您可能還需要 RIME 用於其他操作系統的發行版：
+### 预置输入习惯调整
 
-  * ibus-rime、fcitx5-rime 或 fcitx-rime 用於 Linux
-  * 【鼠鬚管】用於 macOS （64位）
+- **锁定纯简体输出**：默认禁用简繁切换快捷键并隐藏简繁状态记忆，避免游戏或快捷键冲突时误切到繁体。如需常规词句模式，可按 `F4` 切换回 `雾凇拼音`。
+- **中英文与终端适配**：左 `Shift` 将已输入的英文字母直接上屏并切为英文模式，屏蔽右 `Shift`；`WindowsTerminal.exe`、`powershell.exe`、`pwsh.exe`、`cmd.exe`、`wezterm-gui.exe`、`alacritty.exe` 等终端窗口默认进入英文状态。
+- **翻页与外观**：支持 `-` / `=` 与 `,` / `.` 翻页；默认启用横排圆角深色主题（`wechat_dark`）与 `Segoe UI Emoji` 彩色表情字体回退。
 
-安裝輸入法
-----------
+---
 
-本品適用於 Windows 8.1 ~ Windows 11
+## 安装
 
-初次安裝時，安裝程序將顯示「安裝選項」對話框。
+### Windows（原生集成安装包）
 
-若要將【小狼毫】註冊到繁體中文（臺灣）鍵盤佈局，請在「輸入語言」欄選擇「中文（臺灣）」，再點擊「安裝」按鈕。
+无需安装 Python。
 
-安裝完成後，仍可由開始菜單打開「安裝選項」更改輸入語言。
+1. 从 [Releases](https://github.com/mryu888-plus/weasel/releases) 下载并运行 `weasel-*-installer.exe`。
+2. 安装完成后，右键系统托盘或 Windows 任务栏语言栏的小狼毫图标，选择 **`AI 助手` -> `下载本地 AI 模型`**。
+   脚本会自动检测本机显卡（NVIDIA 显卡拉取 CUDA 12.4 版 `llama.cpp`，AMD / Intel 显卡拉取 Vulkan 版），并将 `Qwen3.5-0.8B-Q4_K_M.gguf` 与 `wanxiang-lts-zh-hans.gram` 下载至 `%APPDATA%\Rime`（无需管理员权限，支持断点续传与 `hf-mirror.com` 自动回退）。
+3. 若设备无独立显卡、不想运行本地模型，可右键托盘选择 **`AI 助手` -> `AI 引擎配置`**，将 `provider` 改为 `"openai_compat"` 并填入兼容接口的 `api_key`。
 
-使用輸入法
-----------
+### macOS 与 Linux
 
-選取輸入法指示器菜單裏的【中】字樣圖標，開始用小狼毫寫字。
+适用于 macOS **鼠须管 (Squirrel)** 以及 Linux **`fcitx5-rime` / `ibus-rime`**，仅依赖系统自带的 `python3`（3.10+ 标准库，无需安装第三方 pip 包）与 `curl`。
 
-可通過快捷鍵 <kbd>Ctrl+`</kbd> 或 <kbd>F4</kbd> 呼出方案選單、切換輸入方式。
+克隆仓库或从 [Releases](https://github.com/mryu888-plus/weasel/releases) 下载 `rime-ai-fluency-macos-linux.zip` 后执行：
 
-定製輸入法
-----------
+```bash
+# 自动识别 Rime 用户目录，配置雾凇词库、万象语法模型、Apple Metal / Linux Vulkan 版 llama.cpp 及登录自启服务
+bash unix/install.sh
 
-通過 開始菜單 » 小狼毫輸入法 訪問設定工具及常用位置。
+# 仅使用云端 API、跳过本地模型下载
+bash unix/install.sh --skip-model
+```
 
-用戶詞庫、配置文件位於 `%AppData%\Rime`，可通過菜單中的「用戶文件夾」打開。高水平玩家調教 Rime 輸入法常會用到。
+卸载并恢复安装前备份的配置：
 
-修改詞庫、配置文件後，須「重新部署」方可生效。
+```bash
+bash unix/uninstall.sh --restore-backup
+```
 
-定製 Rime 的方法，請參考 Wiki [《定製指南》](https://github.com/rime/home/wiki/CustomizationGuide)。如需定製 Weasel 獨有的樣式和行為，請參考本倉庫 [Wiki 頁面](https://github.com/rime/weasel/wiki)。
+---
 
-致謝
-----
+## 配置说明
 
-### 輸入方案設計：
+配置文件位于 `%APPDATA%\Rime\ai_engine\config.json`（macOS 为 `~/Library/Rime/ai_engine/config.json`，Linux 为对应 Rime 用户目录下）。Windows 端修改保存后在下一次触发 `''` 时自动热加载：
 
-  * 【朙月拼音】系列及【八股文】詞典
-    - 部分數據來源於 CC-CEDICT、Android 拼音、新酷音、opencc 等開源項目
-    - 維護者：佛振、瑾昀
-  * 【注音／地球拼音】
-    - 維護者：佛振、瑾昀
-  * 【倉頡五代】
-    - 發明人：朱邦復先生
-    - 碼表源自 www.chinesecj.com
-    - 構詞碼表作者：惜緣
+```json
+{
+  "enabled": true,
+  "provider": "local",
+  "port": 18964,
+  "idle_timeout_sec": 180,
+  "context_size": 512,
+  "gpu_layers": 99,
+  "device": "auto",
+  "extra_terms": ["myproject", "kubectl", "fastapi"],
+  "openai_compat": {
+    "api_base": "https://api.deepseek.com/v1",
+    "api_key": "",
+    "model": "deepseek-chat"
+  }
+}
+```
 
-  【五笔】【粵拼】【上海／蘇州吳語】【中古漢語拼音】【國際音標】等衆多方案
-  不再以安裝包預裝形式提供。可由 <https://github.com/rime/plum> 下載安裝。
+| 字段 | 说明 |
+| :--- | :--- |
+| `provider` | `"local"` 使用本地 `llama-server`；`"openai_compat"` 调用远程 OpenAI 兼容接口（本地不占显存）。 |
+| `idle_timeout_sec` | 本地模型闲置自动卸载秒数，默认 `180`；设为 `0` 则保持常驻。也可随时通过托盘菜单「立即释放 AI 显存」手动卸载。 |
+| `device` | 多显卡设备可显式指定后端设备名（如 `"CUDA0"`、`"Vulkan0"`），默认 `"auto"`。 |
+| `extra_terms` | 自定义英文专有名词列表（如内部项目名、主机名），本地动态规划分词器会优先将其保留为英文原词而不拆成拼音。 |
+| `openai_compat` | 当 `provider` 为 `"openai_compat"` 时使用的 `api_base`、`api_key` 与 `model`。 |
 
-### 程序設計：
+---
 
-  * [佛振](https://github.com/lotem)
-  * [鄒旭](https://github.com/zouxu09)
-  * [Xiangyan Sun](https://github.com/wishstudio)
-  * [Prcuvu](https://github.com/Prcuvu)
-  * [nameoverflow](https://github.com/nameoverflow)
-  * [fxliang](https://github.com/fxliang)
-  * [Azuk 443](https://github.com/determ1ne)
+## 可选：本地个人词癖微调（LoRA SFT）
 
-  查看更多 [代碼貢獻者](https://github.com/rime/weasel/graphs/contributors)
+日常输入中，Lua 处理器会在本地 `ai_engine/sft_dataset/raw_events.jsonl` 中记录纠偏样本（采纳的 `''` 候选、取消 AI 候选后 20 秒内重新输入的句子，以及语句流中手动改选过的长句）。以下内容会被直接丢弃不落盘：
 
-### 美術：
+- 包含 6 位及以上连续数字的输入或输出（手机号、验证码、证件号、卡号等）；
+- URL、邮箱地址，以及包含 `sk-`、`ghp_`、`AKIA` 等常见密钥前缀的文本。
 
-  * 圖標設計／[Patricivs](https://github.com/Patricivs)
-  * 配色方案／Aben、P1461、Patricivs、skoj、佛振、五磅兔
+当积累样本超过 8 条（建议 40 条以上）且本机具备 6 GB 以上显存的 NVIDIA 显卡（或 Apple Silicon Mac）及 Python 3.10+ 环境时，可在托盘菜单点击 **`AI 助手` -> `个人习惯微调 (LoRA SFT)`**，或手动运行：
 
-### 本品引用了以下開源軟件：
+```powershell
+# Windows
+%APPDATA%\Rime\ai_engine\sft\run_sft.bat
 
-  * [Boost C++ Libraries](http://www.boost.org/) (Boost Software License)
-  * [curl](https://curl.haxx.se/) (MIT/X derivate license)
-  * [google-glog](https://github.com/google/glog) (BSD 3-Clause License)
-  * [Google Test](https://github.com/google/googletest) (BSD 3-Clause License)
-  * [LevelDB](https://github.com/google/leveldb) (BSD 3-Clause License)
-  * [librime](https://github.com/rime/librime) (BSD 3-Clause License)
-  * [marisa-trie](https://github.com/s-yata/marisa-trie) (BSD 2-Clause License, LGPL 2.1)
-  * [OpenCC / 開放中文轉換](https://github.com/BYVoid/OpenCC) (Apache License 2.0)
-  * [plum](https://github.com/rime/plum) (GNU Lesser General Public License v3.0)
-  * [WinSparkle](https://github.com/vslavik/winsparkle) (MIT License)
-  * [yaml-cpp](https://github.com/jbeder/yaml-cpp) (MIT License)
-  * [7-Zip](https://www.7-zip.org) (GNU LGPLv2.1+ with unRAR restriction)
+# macOS / Linux
+bash ~/.local/share/fcitx5/rime/ai_engine/sft/run_sft.sh
+```
 
-問題與反饋
-----------
+脚本会在独立 `.venv` 中对 `Qwen/Qwen3.5-0.8B` 执行 LoRA 微调，合并并量化导出为 `models/Qwen3.5-0.8B-personal-Q4_K_M.gguf`。推理引擎检测到该文件后会自动优先加载。
 
-發現程序有 bug，請到 GitHub 反饋
-<https://github.com/rime/weasel/issues>
+---
 
-歡迎提交 pull request
-<https://github.com/rime/weasel/pulls>
+## 相比上游 `rime/weasel` 的主要改动
 
-Rime 輸入法（不限於 Windows 平臺）功能、使用方法與配置相關的問題，請反饋到
-<https://github.com/rime/home/issues>
+- **`WeaselServer/WeaselAiEngine.{h,cpp}`**：新增纯 C++17 模块，实现双单向命名管道服务、`llama-server` 子进程托管与空闲显存回收、拼音/英文/`~/.ssh/config` 动态规划混合切分、命令参数槽位提取及基于 `WinHTTP` 的本地/远程补全调用。
+- **`WeaselServer/` 与 `WeaselTSF/`**：在系统托盘及 Windows 语言栏右键菜单中加入 `AI 助手` 子菜单，支持 `/ai-download`、`/ai-config`、`/ai-free`、`/ai-sft` 命令行参数；修复覆盖安装时 `/quit` 未等待旧 `WeaselServer.exe` 进程完全退出的问题。
+- **`output/data/`、`output/install.nsi` 与 `setup_bundled_ai_data.ps1`**：构建阶段自动拉取并打包 `iDvel/rime-ice` 词库，内置 `rime_ice_fluency` 方案、`wechat_dark` 配色与跨平台 Lua 脚本（`ai_fluency_processor.lua`、`ai_assistant.lua`）。
+- **`unix/` 与 `output/ai_engine/`**：提供 macOS / Linux 端基于 POSIX `mkfifo` 的守护进程、一键安装卸载脚本与跨平台 LoRA 微调脚本。
 
-聯繫方式
---------
+---
 
-技術交流，歡迎光臨 [Rime 代碼之家](https://github.com/rime/home)，或致信 Rime 開發者 <rimeime@gmail.com>
+## 从源码构建（Windows）
 
-謝謝！
+依赖 Visual Studio 2022（含 C++ 桌面开发与 ATL/MFC 组件）、Boost 1.84、NSIS 及 Git Bash。详细环境准备可参考 [INSTALL.md](./INSTALL.md)。
+
+```powershell
+# 1. 拉取预编译 librime 开发库
+.\get-rime.ps1 -use dev
+
+# 2. 构建基础数据并拉取内置 rime-ice 词库
+.\build.bat data
+
+# 3. 编译全部架构并生成 NSIS 安装包（亦可使用 .\xbuild.bat installer）
+.\build.bat installer
+```
+
+---
+
+## 致谢与许可
+
+- 上游客户端与核心引擎：[rime/weasel](https://github.com/rime/weasel)、[rime/librime](https://github.com/rime/librime)、[hchunhui/librime-lua](https://github.com/hchunhui/librime-lua)、[lotem/librime-octagram](https://github.com/lotem/librime-octagram)
+- 词库与语法模型：[iDvel/rime-ice（雾凇拼音）](https://github.com/iDvel/rime-ice)、[amzxyz/rime-wanxiang-data（万象中文语法模型）](https://github.com/amzxyz/rime-wanxiang-data)
+- 本地推理与基座模型：[ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)、[Qwen/Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B)
+
+本仓库遵循上游 [GNU General Public License v3.0](./LICENSE.txt) 协议开源。
