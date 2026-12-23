@@ -153,14 +153,17 @@ skip:
   Abort
 
 uninst:
-  ; Backup data directory from previous installation, user files may exist
   ReadRegStr $R1 HKLM SOFTWARE\Rime\Weasel "WeaselRoot"
   StrCmp $R1 "" call_uninstaller
-  IfFileExists $R1\data\*.* 0 call_uninstaller
+  IfFileExists "$R1\WeaselServer.exe" 0 +2
+  ExecWait '"$R1\WeaselServer.exe" /quit'
+  IfFileExists $R1\data\*.yaml 0 call_uninstaller
+  RMDir /r $TEMP\weasel-backup
   CreateDirectory $TEMP\weasel-backup
-  CopyFiles $R1\data\*.* $TEMP\weasel-backup
+  CopyFiles /SILENT $R1\data\*.yaml $TEMP\weasel-backup
 
 call_uninstaller:
+  IfFileExists "$R1\WeaselServer.exe" 0 +2
   ExecWait '"$R1\WeaselServer.exe" /quit'
   ; Keep TSF profiles during upgrades so Windows does not add a default IME.
   ; Remove registry keys
@@ -219,7 +222,7 @@ Section "Weasel"
 
   IfFileExists $TEMP\weasel-backup\*.* 0 program_files
   CreateDirectory $INSTDIR\data
-  CopyFiles $TEMP\weasel-backup\*.* $INSTDIR\data
+  CopyFiles /SILENT $TEMP\weasel-backup\*.* $INSTDIR\data
   RMDir /r $TEMP\weasel-backup
 
 program_files:

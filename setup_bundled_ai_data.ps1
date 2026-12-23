@@ -50,3 +50,16 @@ if (-not (Test-Path (Join-Path $DataDir "rime_ice.schema.yaml"))) {
     Remove-Item $TmpExt -Recurse -Force -ErrorAction SilentlyContinue
     Write-Host "==> Bundled rime-ice dictionaries and schemas into output\data."
 }
+
+# Ensure default.yaml prioritizes rime_ice_fluency & rime_ice out-of-the-box even when default.custom.yaml is empty
+$DefaultYaml = Join-Path $DataDir "default.yaml"
+if (Test-Path $DefaultYaml) {
+    $rawDef = Get-Content -Path $DefaultYaml -Raw -Encoding UTF8
+    if ($rawDef -notmatch "rime_ice_fluency") {
+        $rawDef = $rawDef -replace "(?m)^schema_list:\r?\n(?:\s+-\s+schema:.*\r?\n)+", "schema_list:`r`n  - schema: rime_ice_fluency`r`n  - schema: rime_ice`r`n  - schema: luna_pinyin`r`n"
+        $rawDef = $rawDef -replace "Shift_L:\s*inline_ascii", "Shift_L: commit_code"
+        $rawDef = $rawDef -replace "Shift_R:\s*commit_text", "Shift_R: noop"
+        Set-Content -Path $DefaultYaml -Value $rawDef -Encoding UTF8
+        Write-Host "==> Updated output\data\default.yaml default schema_list to rime_ice_fluency."
+    }
+}

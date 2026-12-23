@@ -13,7 +13,9 @@
 #include <functional>
 #include <ShellScalingApi.h>
 #include <WinUser.h>
+#include <tlhelp32.h>
 #include <memory>
+#include <vector>
 #include <atlstr.h>
 #pragma comment(lib, "Shcore.lib")
 CAppModule _Module;
@@ -103,24 +105,54 @@ int WINAPI _tWinMain(HINSTANCE hInstance,
 
   // command line option /q stops the running server
   bool quit = !wcscmp(L"/q", lpstrCmdLine) || !wcscmp(L"/quit", lpstrCmdLine);
-  // restart if already running
+  // restart or stop if already running (including an instance still
+  // initializing)
   {
-    weasel::Client client;
-    if (client.Connect())  // try to connect to running server
-    {
-      client.ShutdownServer();
-      if (quit)
-        return 0;
-      int retry = 0;
-      while (client.Connect() && retry < 10) {
-        client.ShutdownServer();
-        retry++;
-        Sleep(50);
+    const DWORD self_pid = GetCurrentProcessId();
+    auto find_other_server_pids = [self_pid]() -> std::vector<DWORD> {
+      std::vector<DWORD> pids;
+      HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+      if (snap == INVALID_HANDLE_VALUE)
+        return pids;
+      PROCESSENTRY32W pe{};
+      pe.dwSize = sizeof(pe);
+      if (Process32FirstW(snap, &pe)) {
+        do {
+          if (pe.th32ProcessID != self_pid &&
+              !_wcsicmp(pe.szExeFile, L"WeaselServer.exe")) {
+            pids.push_back(pe.th32ProcessID);
+          }
+        } while (Process32NextW(snap, &pe));
       }
-      if (retry >= 10)
-        return 0;
-    } else if (quit)
+      CloseHandle(snap);
+      return pids;
+    };
+
+    weasel::Client client;
+    for (int attempt = 0; attempt < 40; ++attempt) {
+      if (client.Connect()) {
+        client.ShutdownServer();
+      } else {
+        HWND ipc_wnd = FindWindowW(NULL, WEASEL_IPC_WINDOW);
+        if (ipc_wnd)
+          PostMessageW(ipc_wnd, WM_CLOSE, 0, 0);
+      }
+      if (find_other_server_pids().empty())
+        break;
+      Sleep(75);
+    }
+
+    if (quit) {
+      for (DWORD pid : find_other_server_pids()) {
+        HANDLE hp = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid);
+        if (hp) {
+          TerminateProcess(hp, 0);
+          WaitForSingleObject(hp, 1500);
+          CloseHandle(hp);
+        }
+      }
       return 0;
+    }
   }
 
   bool check_updates = !wcscmp(L"/update", lpstrCmdLine);
