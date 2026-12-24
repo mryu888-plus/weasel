@@ -2,54 +2,54 @@
 
 [中文主页](./README.md)
 
-**Rime, rebuilt for people who live on their keyboard.**
+**A customized Rime build for developers and heavy keyboard users.**
 
-Sub-millisecond everyday Chinese typing, effortless mixed Chinese-English input without touching `Shift`, and a local `0.8B` AI assistant built right into your candidate bar—using **`0 MB` of GPU memory** until the exact second you summon it.
+Combines sub-millisecond Chinese typing (`rime-ice` + Wanxiang language model), inline mixed Chinese-English input without toggling `Shift`, and an on-demand local `0.8B` model built into the candidate bar with **`0 MB` of idle GPU memory**.
 
-Available as a native all-in-one installer for **Windows ([Weasel AI Releases](https://github.com/mryu888-plus/weasel/releases))** and a one-line setup for **macOS (Squirrel + Apple Metal)** and **Linux (fcitx5 / ibus)**.
+Available as a native installer for **Windows ([Weasel AI Releases](https://github.com/mryu888-plus/weasel/releases))** and a single-command setup for **macOS (Squirrel with Apple Metal)** and **Linux (fcitx5 / ibus)**.
 
 ---
 
-## Why It Feels Different
+## Key Features
 
-### 01. Type Chinese and English in One Breath
-Stop toggling input modes mid-sentence. Type Pinyin and English words together without spaces—press `Space` once and commit the whole phrase:
+### 01. Mixed Chinese and English Without Mode Switching
+Type Pinyin and English terms together in one continuous string, then press `Space` once to commit:
 
-- `xiereadme` → **`写readme`** / **`写README`**
-- `zhegebugzenmexiu` → **`这个bug怎么修`**
-- `wozaiyongClaude` → **`我在用Claude`**
-- `dingqizuosft` → **`定期做sft`** / **`定期做SFT`**
+- `xiereadme` -> **`写readme`** / **`写README`**
+- `zhegebugzenmexiu` -> **`这个bug怎么修`**
+- `wozaiyongClaude` -> **`我在用Claude`**
+- `dingqizuosft` -> **`定期做sft`** / **`定期做SFT`**
 
-Type `config.json` or `README.md` and press `Enter` for clean filenames; type `haode.` and still get `好的。` instantly. Switch into a terminal and it automatically drops into English mode.
+Type `config.json` or `README.md` and press `Enter` for clean filenames, while `haode.` still commits `好的。` as expected. Terminal windows automatically default to English mode.
 
-### 02. Double-Apostrophe `''` — Proofread, Translate, or Write Shell Commands In-Place
-No window switching. No copy-paste. Add `''` at the end of any uncommitted Pinyin line:
+### 02. Double-Apostrophe `''`: Fix, Translate, and Generate Commands In-Place
+Append `''` to any uncommitted Pinyin input to rewrite it directly inside the candidate menu:
 
-| What You Type | What Lands on Screen | Mode |
+| Input | Candidate Output | Mode |
 | :--- | :--- | :--- |
-| `wozaibendibunshuleyigexiaomoxing` **`''`** | **`我在本地部署了一个小模型`** | **Full-Sentence Fix**: repairs messy blind-typed Pinyin and homophones in place |
-| `zhegebugyijingxiufule` **`''fy`** | **`This bug has been fixed.`**<br>**`The bug has been resolved.`** | **Instant Translation**: Pinyin in, natural English out |
-| `lianjiemyboxbingqiekaiqidebugmoshi` **`''sh`** | **`ssh -v mybox`** | **Natural Language to CLI**: reads your `~/.ssh/config` host aliases automatically |
-| `gitzenmechexiaoshangyicicommit` **`''ai`** | **`git reset --soft HEAD~1`** | **Quick Lookup**: answers land directly in candidate #1 |
+| `wozaibendibunshuleyigexiaomoxing` **`''`** | **`我在本地部署了一个小模型`** | **Sentence Proofreading**: fixes homophones and mistyped keys across a full sentence |
+| `zhegebugyijingxiufule` **`''fy`** | **`This bug has been fixed.`**<br>**`The bug has been resolved.`** | **Translation**: Pinyin input to natural English candidates |
+| `lianjiemyboxbingqiekaiqidebugmoshi` **`''sh`** | **`ssh -v mybox`** | **Shell Command**: automatically recognizes host aliases from `~/.ssh/config` |
+| `gitzenmechexiaoshangyicicommit` **`''ai`** | **`git reset --soft HEAD~1`** | **Quick Answer**: concise command and concept lookups in candidate #1 |
 
-### 03. 100% Local, `0 MB` Idle VRAM
-- **95% of your typing** runs purely on `rime-ice` + the Wanxiang language model in `< 1 ms`. The LLM stays completely off.
-- **When you hit `''`**, `Qwen3.5-0.8B` wakes up on CUDA, Apple Metal, or Vulkan (~600 MB peak memory), answers in a fraction of a second, and unloads back to **`0 MB`** after 3 minutes of idle time.
-- On ultrabooks without a discrete GPU, switch `"provider"` to `"openai_compat"` to use DeepSeek or any OpenAI-compatible API.
+### 03. Local On-Demand Execution, `0 MB` Idle VRAM
+- **Everyday typing (95% of use)** runs on local dictionaries and N-gram grammar in `< 1 ms` while the LLM remains off (`0 MB` VRAM).
+- **Triggering `''`** wakes `Qwen3.5-0.8B` on CUDA, Apple Metal, or Vulkan (~600 MB peak memory). After 3 minutes of inactivity, the inference process exits and frees all GPU memory.
+- Machines without a discrete GPU can set `"provider": "openai_compat"` to use DeepSeek or any OpenAI-compatible endpoint.
 
-### 04. Learns Your Vocabulary Privately
-Correction preferences stay strictly on your machine (automatically skipping passwords, API keys, URLs, emails, and long digit sequences). Run a 2-minute local LoRA fine-tune anytime to build a personalized model tailored to your habits and jargon.
+### 04. Local Personal Adaptation
+Corrections and phrase selections are logged locally on your machine (skipping passwords, API keys, URLs, emails, and 6+ digit numbers). Run the included LoRA fine-tuning script anytime to adapt the `0.8B` model to your personal phrasing and terminology.
 
 ---
 
-## Get Started in 30 Seconds
+## Quick Start
 
-- **Windows (All-in-One Native Installer)**: Download **`weasel-*-installer.exe`** from **[Releases](https://github.com/mryu888-plus/weasel/releases)** → right-click the Weasel tray icon → **`AI Assistant` → `Download Local AI Model`**.
+- **Windows (Native All-in-One Installer)**: Download **`weasel-*-installer.exe`** from **[Releases](https://github.com/mryu888-plus/weasel/releases)**, install, then right-click the Weasel tray icon -> **`AI Assistant` -> `Download Local AI Model`**.
 - **macOS & Linux**:
   ```bash
   bash unix/install.sh
   ```
-- **Windows (Plugin on top of stock Weasel)**:
+- **Windows (Plugin for Stock Weasel)**:
   ```powershell
   powershell -ExecutionPolicy Bypass -File .\install.ps1 -EnableTerminalAscii
   ```

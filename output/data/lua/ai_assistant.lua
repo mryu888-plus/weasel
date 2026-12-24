@@ -2,7 +2,7 @@
 -- 1. 日常打字（零延迟 <0.3ms，不调大模型）：
 --    - 自动识别无空格中英混输（如 xiereadme -> 写readme、taislople -> 太slop了、dingqizuosft -> 定期做sft/SFT、wozaiyongClaude -> 我在用Claude）
 --    - 自动补充常见现代开发/AI术语与 ~/.ssh/config 主机名候选（如 sft/SFT、lora/LoRA、gguf/GGUF、vram/VRAM）
---    - 严格防误伤：凡可由完整双字母以上拼音组成的词（如 data/mode/cuda/shanghai）或「拼音+单声母简拼」（如 went/want/hand）绝不抢占纯中文候选
+--    - 严格防误伤：凡可由完整双字母以上拼音组成的词（如 data/mode/cuda/shanghai）或「拼音+单声母简拼」（如 went/want/hand）不抢占纯中文候选
 -- 2. 句尾显式触发本地/云端 AI（连敲两下单引号 ''）：
 --    - 整段拼音''     -> AI 整段同音字与混输纠错
 --    - 整段拼音''fy   -> AI 中译英
