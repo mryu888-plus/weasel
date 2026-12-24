@@ -1,6 +1,6 @@
 # Rime schema
 # encoding: utf-8
-# 雾凇拼音·语句流：完整继承雾凇拼音词库、模糊音、万象语法模型与内置 C++ AI 引擎
+# 雾凇拼音·语句流（可选方案，按 F4 切换）：空格选词与逗号分句均留在行内缓冲，回车一次性整段上屏
 
 __include: rime_ice.schema:/
 
@@ -11,7 +11,9 @@ __patch:
   - schema/description: |
       雾凇拼音·语句流模式：
       空格/数字选词与逗号分句留在行内缓冲，回车一次性整段上屏；
-      句末连敲两下单引号 ''（或 ''fy / ''sh / ''ai）可对整段缓冲区进行 AI 纠错、译英、转命令或问答。
+      已支持缓冲末尾打词后按 BackSpace 删单字上屏、按左 Shift 先上屏已选中文再切英文；
+      句末连敲 ''（或 ''fy / ''sh / ''ai）可对整段缓冲区进行 AI 纠错、译英、转命令或问答。
+  - "punctuator/half_shape/,": ["，"]
   - engine/processors:
       - lua_processor@*ai_fluency_processor
       - lua_processor@*select_character

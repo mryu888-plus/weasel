@@ -1,7 +1,14 @@
--- 语句流整段 AI 缓冲区合并处理器 + 无感隐私安全 SFT 训练语料采集器（跨平台 Windows / macOS / Linux）
+-- 词句流 / 语句流双模兼容 AI 整段合并处理器 + 隐私安全本地 SFT 采集器
+-- 1. 默认词句流（rime_ice + express_editor）：不干扰原生逗号/千分位、空格即上屏、打词后按退格直接删尾字、左 Shift 原样上屏英文；
+-- 2. 可选语句流（rime_ice_fluency + fluency_editor）：
+--    - 缓冲末尾已确认词后按 BackSpace：直接将已确认词删掉最后 1 个汉字并上屏（解决语句流下无法「打词删字」的痛点）
+--    - 已有确认中文词时按左 Shift：自动先把已确认中文上屏再切英文（防止中文被 commit_code 退化回纯拼音）
+-- 3. 两种模式下句尾连敲 '' 均可合并当前未上屏整段触发 AI。
 
 local M = {}
 
+local kRejected = 0
+local kAccepted = 1
 local kNoop = 2
 local IS_WINDOWS = (package.config:sub(1, 1) == "\\")
 local SEP = IS_WINDOWS and "\\" or "/"
@@ -65,6 +72,52 @@ local function append_sft_event(env, ev_type, mode, raw, draft, target)
     f:close()
 end
 
+local INITIALS = {
+    "zh", "ch", "sh", "b", "p", "m", "f", "d", "t", "n", "l",
+    "g", "k", "h", "j", "q", "x", "r", "z", "c", "s", "y", "w", ""
+}
+local FINALS = {
+    "iang", "iong", "uang", "ang", "eng", "ing", "ong", "iao", "ian", "uai", "uan",
+    "ai", "ei", "ui", "ao", "ou", "iu", "ie", "ue", "ve", "er", "an", "en", "in", "un", "vn",
+    "ia", "ua", "uo", "a", "o", "e", "i", "u", "v"
+}
+local STD_PY = {}
+for _, ini in ipairs(INITIALS) do
+    for _, fin in ipairs(FINALS) do
+        local s = ini .. fin
+        if #s >= 2 then
+            STD_PY[s] = true
+            STD_PY[s:gsub("v", "u")] = true
+        end
+    end
+end
+
+-- 判断当前小写输入是否可完全拆成标准双字母以上汉语拼音（例如 haode=hao+de 为 true，而 config / main / readme 为 false）
+local function is_pure_chinese_pinyin(s)
+    if not s or #s < 2 or not s:match("^[a-z]+$") then
+        return false
+    end
+    local n = #s
+    local ok = { [1] = true }
+    for i = 1, n do
+        if ok[i] then
+            for len = 2, math.min(6, n - i + 1) do
+                if STD_PY[s:sub(i, i + len - 1)] then
+                    ok[i + len] = true
+                end
+            end
+        end
+    end
+    return ok[n + 1] == true
+end
+
+local function drop_last_utf8_char(s)
+    if not s or #s == 0 then return "" end
+    local off = utf8.offset(s, -1)
+    if not off or off <= 1 then return "" end
+    return s:sub(1, off - 1)
+end
+
 local function get_naive_first_draft(env, raw)
     if not env.py_translator then return "" end
     local clean = raw:gsub("'", "")
@@ -117,6 +170,7 @@ end
 function M.init(env)
     local user_dir = get_user_dir()
     env.sft_log_path = table.concat({user_dir, "ai_engine", "sft_dataset", "raw_events.jsonl"}, SEP)
+    env.is_fluency_schema = (env.engine.schema.schema_id == "rime_ice_fluency")
     env.last_raw = ""
     env.last_ai_attempt = nil
     env.sample_counter = 0
@@ -176,18 +230,32 @@ function M.fini(env)
 end
 
 function M.func(key, env)
+    local ctx = env.engine.context
+    local kname = key:repr()
+
+    -- 语句流模式下的左 Shift 保护：若缓冲区已有确认好的中文，先将中文上屏再切英文，避免中文变回拼音
+    if env.is_fluency_schema and ctx:is_composing() and not ctx:has_menu() then
+        if kname == "Shift_L" or kname == "Release+Shift_L" then
+            local ok_ct, preview = pcall(function() return ctx:get_commit_text() end)
+            if ok_ct and preview and #preview > 0 and preview ~= ctx.input then
+                env.engine:commit_text(preview)
+                ctx:clear()
+                ctx:set_option("ascii_mode", true)
+                return kAccepted
+            end
+        end
+    end
+
     if key:release() then
         return kNoop
     end
 
-    local ctx = env.engine.context
-    local kname = key:repr()
-
+    -- 仅在语句流方案（逗号被设为候选列表）下处理空缓冲区的单独逗号
     if not ctx:is_composing() then
-        if (key.keycode == 44 or kname == "comma") and not key:ctrl() and not key:alt() and not key:super() then
+        if env.is_fluency_schema and (key.keycode == 44 or kname == "comma") and not key:ctrl() and not key:alt() and not key:super() then
             if not ctx:get_option("ascii_mode") and not ctx:get_option("ascii_punct") then
                 env.engine:commit_text("，")
-                return 1
+                return kAccepted
             end
         end
         return kNoop
@@ -196,6 +264,30 @@ function M.func(key, env)
     local inp = ctx.input or ""
     if #inp >= 2 then
         env.last_raw = inp
+    end
+
+    -- 智能点号 '.' 分流：
+    -- 若正在敲的是非纯拼音英文词或含大写字母（如 config.json / README.md / a.py），按 '.' 直接拼入英文缓冲以便回车整词上屏；
+    -- 若正在敲的是标准中文拼音（如 haode.），则放行给原生标点处理器直接上屏「好的。」
+    if (key.keycode == 46 or kname == "period") and not key:ctrl() and not key:alt() and not key:super() then
+        if inp:match("^[A-Za-z0-9_.-]+$") and (inp:find("[A-Z0-9_.-]") or not is_pure_chinese_pinyin(inp)) then
+            ctx:push_input(".")
+            return kAccepted
+        end
+    end
+
+    -- 语句流模式下的「打词删字」支持：当全部音节都已空格选词确认完毕（无未决菜单）时按 BackSpace，
+    -- 直接删掉已选结果的最后 1 个汉字并上屏剩余部分，而非将整个词炸回拼音
+    if env.is_fluency_schema and kname == "BackSpace" and not ctx:has_menu() and ctx.caret_pos == #inp then
+        local ok_ct, preview = pcall(function() return ctx:get_commit_text() end)
+        if ok_ct and preview and utf8.len(preview) and utf8.len(preview) >= 2 and preview ~= inp then
+            local shortened = drop_last_utf8_char(preview)
+            ctx:clear()
+            if #shortened > 0 then
+                env.engine:commit_text(shortened)
+            end
+            return kAccepted
+        end
     end
 
     if kname == "Escape" or kname == "BackSpace" then
@@ -210,6 +302,7 @@ function M.func(key, env)
         end
     end
 
+    -- 双单引号 '' 整段合并触发
     if key.keycode == 39 or kname == "apostrophe" then
         if #inp >= 2 and not inp:find("''[A-Za-z]*$") then
             if inp:sub(-1) == "'" then
@@ -226,14 +319,14 @@ function M.func(key, env)
                     ctx:set_property("ai_user_input", base_inp)
                 end
                 ctx.input = base_inp .. "''"
-                return 1
+                return kAccepted
             elseif not ctx:has_menu() then
                 local ok_ct, committed_preview = pcall(function() return ctx:get_commit_text() end)
                 if ok_ct and committed_preview and #committed_preview > 0 then
                     ctx:set_property("ai_pending_preview", committed_preview)
                 end
                 ctx.input = inp .. "'"
-                return 1
+                return kAccepted
             end
         end
     end

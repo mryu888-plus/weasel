@@ -1,10 +1,11 @@
-patch:
+﻿patch:
+  # 默认采用现代词句流（雾凇拼音：空格即上屏、打词删字顺手、回车原样出英文）；按 F4 可随时切到语句流
   schema_list:
-    - {schema: rime_ice_fluency}
     - {schema: rime_ice}
+    - {schema: rime_ice_fluency}
   menu:
     page_size: 8
-  # 中英切换：左 Shift 直接原样上屏已敲英文字母并切英文，右 Shift 屏蔽防误触
+  # 中英切换：词句流下中文按空格已上屏，左 Shift 直接将刚敲的英文字母原样上屏并切英文，右 Shift 屏蔽防误触
   ascii_composer:
     good_old_caps_lock: true
     switch_key:
@@ -13,13 +14,18 @@ patch:
       Shift_R: noop
       Control_L: noop
       Control_R: noop
-  # 不记忆繁简状态，杜绝误切繁体后持久残留
+  # 不记忆繁简状态，杜绝误切繁体残留
   switcher/save_options:
     - ascii_punct
     - emoji
     - full_shape
     - search_single_char
-  # 快捷键：支持 - = 与 , . 翻页，移除 Ctrl+Shift+4 简繁切换防误触
+  # 允许包含点号的英文文件名/域名（如 config.json / README.md）在缓冲中继续输入后续字母，配合 Lua 处理器精准区分中文句号
+  "recognizer/patterns/dot_ident": "^[A-Za-z0-9_]+[.][A-Za-z0-9_.-]+$"
+  # 以词定字快捷键：[ 取首字上屏，] 取尾字上屏
+  key_binder/select_first_character: "bracketleft"
+  key_binder/select_last_character: "bracketright"
+  # 快捷键：仅用 - = 翻页（取消 , . 翻页，避免句末打句号 . 或输入 a.py 时误触发翻页），移除 Ctrl+Shift+4 简繁切换
   key_binder/bindings:
     - {when: composing, accept: Shift+Tab, send: Shift+Left}
     - {when: composing, accept: Tab, send: Shift+Right}
@@ -27,8 +33,6 @@ patch:
     - {when: composing, accept: Alt+Right, send: Shift+Right}
     - {when: has_menu, accept: minus, send: Page_Up}
     - {when: has_menu, accept: equal, send: Page_Down}
-    - {when: paging, accept: comma, send: Page_Up}
-    - {when: has_menu, accept: period, send: Page_Down}
     - {when: always, toggle: ascii_punct, accept: Control+Shift+3}
     - {when: always, toggle: ascii_punct, accept: Control+Shift+numbersign}
     - {accept: KP_0, send: 0, when: composing}
@@ -47,3 +51,4 @@ patch:
     - {accept: KP_Subtract, send: minus, when: composing}
     - {accept: KP_Divide, send: slash, when: composing}
     - {accept: KP_Enter, send: Return, when: composing}
+

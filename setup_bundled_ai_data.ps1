@@ -1,4 +1,4 @@
-# Fetches iDvel/rime-ice dictionaries & base schemas into output/data during build
+﻿# Fetches iDvel/rime-ice dictionaries & base schemas into output/data during build
 # while preserving Weasel AI Edition's custom schemas, Lua processors, and weasel.yaml.
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -56,10 +56,11 @@ $DefaultYaml = Join-Path $DataDir "default.yaml"
 if (Test-Path $DefaultYaml) {
     $rawDef = Get-Content -Path $DefaultYaml -Raw -Encoding UTF8
     if ($rawDef -notmatch "rime_ice_fluency") {
-        $rawDef = $rawDef -replace "(?m)^schema_list:\r?\n(?:\s+-\s+schema:.*\r?\n)+", "schema_list:`r`n  - schema: rime_ice_fluency`r`n  - schema: rime_ice`r`n  - schema: luna_pinyin`r`n"
+        $rawDef = $rawDef -replace "(?m)^schema_list:\r?\n(?:\s+-\s+schema:.*\r?\n)+", "schema_list:`r`n  - schema: rime_ice`r`n  - schema: rime_ice_fluency`r`n  - schema: luna_pinyin`r`n"
         $rawDef = $rawDef -replace "Shift_L:\s*inline_ascii", "Shift_L: commit_code"
         $rawDef = $rawDef -replace "Shift_R:\s*commit_text", "Shift_R: noop"
         Set-Content -Path $DefaultYaml -Value $rawDef -Encoding UTF8
         Write-Host "==> Updated output\data\default.yaml default schema_list to rime_ice_fluency."
     }
 }
+

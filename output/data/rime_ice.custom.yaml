@@ -1,11 +1,13 @@
-# 雾凇拼音增强补丁：纯简体锁定 + 万象语法语言模型 + 语句流跨逗号整段缓冲 + 内置原生 C++ AI 引擎
+# 雾凇拼音自定义配置（现代词句流主力版）：
+# - 保持 express_editor 原生手感：空格立即上屏（打词后按退格直接删尾字）、回车原样上屏英文、逗号句号即按即出
+# - 挂载万象语法模型 + 实时 <0.3ms 无空格中英混输直出 + 句末 '' 按需调用本地 Qwen3.5-0.8B
 patch:
   # 强制关闭繁体转换（reset: 0 锁定简体，隐藏 F4 简繁开关）
   switches/@2:
     name: traditionalization
     reset: 0
 
-  # 1. 挂载万象本地语法语言模型（wanxiang-lts-zh-hans.gram）：<1ms 上下文同音消歧与整句盲打
+  # 1. 挂载万象本地语法语言模型（wanxiang-lts-zh-hans.gram）：<1ms 上下文同音消歧与长句输入
   grammar:
     language: wanxiang-lts-zh-hans
     collocation_max_length: 5
@@ -15,7 +17,7 @@ patch:
   translator/max_homographs: 7
   translator/max_sentences: 2
 
-  # 2. 语句流模式（空格选词留在行内缓冲，逗号跨分句不断句，回车整段上屏）+ 无感 SFT 采集器
+  # 2. 现代词句流处理器链（express_editor：空格选词即上屏，回车 commit_raw_input 原样上屏英文）
   engine/processors:
     - lua_processor@*ai_fluency_processor
     - lua_processor@*select_character
@@ -26,35 +28,17 @@ patch:
     - punctuator
     - selector
     - navigator
-    - fluency_editor
-  editor/bindings:
-    space: confirm
-    Return: commit_composition
-    Shift+Return: commit_raw_input
-    Control+Return: commit_script_text
-    Control+Shift+Return: commit_comment
-    BackSpace: revert
-    Delete: delete
-    Control+BackSpace: back_syllable
-    Control+Delete: delete_candidate
-    Escape: cancel
+    - express_editor
 
-  # 3. 语句流逗号行内缓冲（使逗号分隔的多个子句可联合上下文纠错与整段翻译）
-  "punctuator/half_shape/,": ["，"]
-
-  # 4. 挂载原生 AI 助手 Lua 翻译器（句末连敲两下单引号 '' 纠错，或 ''fy 译英 / ''sh 命令 / ''ai 问答）
+  # 3. 挂载中英混输 & 本地 Qwen3.5-0.8B 翻译器（日常支持无空格中英混输直出；句末敲 '' 触发整句 AI 纠错/译英/命令/问答）
   "engine/translators/@before 0": "lua_translator@*ai_assistant"
   "recognizer/patterns/ai_assist": "^[A-Za-z][A-Za-z0-9'_,;-]*''[A-Za-z]*$"
 
-  # 降低所有 3~4 位冷门短英文缩写抢占中文候选第 1 位的概率
-  reduce_english_filter/mode: all
+  # 4. 使用雾凇精调的 custom 英文降权列表（避免 all 模式误伤 bug / log / push / bash / key / get / set / map / run / nil 等常用词）
+  reduce_english_filter/mode: custom
 
-  # 拼写设定（支持超级简拼、v/u 转换、平翘舌与 n/l 模糊音及安全拼写纠错）
+  # 5. 拼写设定：关闭会大幅增加重码的平翘舌/nl模糊音及污染 do/on/ten 等短英文词的残缺韵母派生，仅保留简拼、v/u 转换与双字母邻键反序纠错
   speller/algebra:
-    - derive/^([zcs])h/$1/
-    - derive/^([zcs])([^h])/$1h$2/
-    - derive/^l/n/
-    - derive/^n/l/
     - erase/^hm$/
     - erase/^m$/
     - erase/^n$/
@@ -98,7 +82,3 @@ patch:
     - derive/([jqx])iong$/$1oing/
     - derive/([jqx])iong$/$1iogn/
     - derive/([jqx])iong$/$1oign/
-    - derive/([rtsdghkzc])o(u|ng)$/$1o/
-    - derive/(.+)ong$/$1on/
-    - derive/([tl])eng$/$1en/
-    - derive/([qwrtypsdfghjklzxcbnm])([aeio])ng$/$1ng/
